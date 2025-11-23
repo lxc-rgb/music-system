@@ -28,18 +28,28 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, getCurrentInstance, watch, ref, computed } from "vue";
+import { defineComponent, watch, ref, computed } from "vue";
 import { useStore } from "vuex";
+import { useRoute } from "vue-router"; // 导入 useRoute
 import { HttpManager } from "@/api";
 import YinDelDialog from "@/components/dialog/YinDelDialog.vue";
+import { ElMessage } from "element-plus"; // 导入 ElMessage
+
+interface ResponseBody {
+  code: string;
+  success: boolean;
+  message: string;
+  type: string;
+  data?: any;
+}
 
 export default defineComponent({
   components: {
     YinDelDialog,
   },
   setup() {
-    const { proxy } = getCurrentInstance();
     const store = useStore();
+    const route = useRoute(); // 使用 useRoute 获取路由信息
 
     const tableData = ref([]); // 记录歌曲，用于显示
     const tempDate = ref([]); // 记录歌曲，用于搜索时能临时记录一份歌曲列表
@@ -66,18 +76,23 @@ export default defineComponent({
       tableData.value = [];
       tempDate.value = [];
       let promise = null;
-      if (proxy.$route.query.type == "0") {
-        promise = HttpManager.getCommentOfSongId(proxy.$route.query.id);
-      } else if (proxy.$route.query.type == "1") {
-        promise = HttpManager.getCommentOfSongListId(proxy.$route.query.id);
+      
+      // 使用 route.query 替代 proxy.$route.query
+      if (route.query.type == "0") {
+        promise = HttpManager.getCommentOfSongId(route.query.id as string);
+      } else if (route.query.type == "1") {
+        promise = HttpManager.getCommentOfSongListId(route.query.id as string);
       }
 
-      promise.then((res) => {
-        for (let item of (res as ResponseBody).data) {
-          getUsers(item.userId, item);
-        }
-      });
+      if (promise) {
+        promise.then((res) => {
+          for (let item of (res as ResponseBody).data) {
+            getUsers(item.userId, item);
+          }
+        });
+      }
     }
+
     async function getUsers(id, item) {
       const result = (await HttpManager.getUserOfId(id)) as ResponseBody;
       item.username = result.data[0].username;
@@ -94,21 +109,26 @@ export default defineComponent({
 
     async function confirm() {
       const result = (await HttpManager.deleteComment(idx.value)) as ResponseBody;
-      (proxy as any).$message({
+      
+      // 使用 ElMessage 替代 proxy.$message
+      ElMessage({
         message: result.message,
-        type: result.type,
+        type: result.type as any,
       });
 
       if (result.success) getData();
       delVisible.value = false;
     }
+
     function deleteRow(id) {
       idx.value = id;
       delVisible.value = true;
     }
+
     function handleSelectionChange(val) {
       multipleSelection.value = val;
     }
+
     function deleteAll() {
       for (let item of multipleSelection.value) {
         deleteRow(item.id);

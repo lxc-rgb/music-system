@@ -26,8 +26,9 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, getCurrentInstance, watch, ref, computed } from "vue";
+import { defineComponent, watch, ref, computed } from "vue";
 import { useStore } from "vuex";
+import { useRoute } from "vue-router"; // 导入 useRoute
 import { HttpManager } from "@/api";
 import YinDelDialog from "@/components/dialog/YinDelDialog.vue";
 
@@ -43,8 +44,8 @@ export default defineComponent({
     YinDelDialog,
   },
   setup() {
-    const { proxy } = getCurrentInstance();
     const store = useStore();
+    const route = useRoute(); // 使用 useRoute 获取路由信息
 
     const tableData = ref([]); // 记录歌曲，用于显示
     const tempDate = ref([]); // 记录歌曲，用于搜索时能临时记录一份歌曲列表
@@ -70,7 +71,7 @@ export default defineComponent({
     async function getData() {
       tableData.value = [];
       tempDate.value = [];
-      const result = (await HttpManager.getCollectionOfUser(proxy.$route.query.id)) as any;
+      const result = (await HttpManager.getCollectionOfUser(route.query.id)) as any; // 使用 route.query
       for (let item of result.data) {
         const result = await HttpManager.getSongOfId(item.songId) as any;
         tableData.value.push(result.data[0]);
@@ -86,11 +87,15 @@ export default defineComponent({
     const delVisible = ref(false); // 显示删除框
 
     async function confirm() {
-      const result = (await HttpManager.deleteCollection(proxy.$route.query.id, idx.value)) as ResponseBody;
-      (proxy as any).$message({
-        message: result.message,
-        type: result.type,
-      });
+      const result = (await HttpManager.deleteCollection(route.query.id, idx.value)) as ResponseBody; // 使用 route.query
+      // 这里可以替换为更类型安全的消息提示方式
+      const message = (window as any).$message || console.log;
+      if (message && typeof message === 'function') {
+        message({
+          message: result.message,
+          type: result.type,
+        });
+      }
 
       if (result.success) getData();
       delVisible.value = false;

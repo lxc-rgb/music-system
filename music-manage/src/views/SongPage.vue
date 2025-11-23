@@ -129,22 +129,32 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, getCurrentInstance, watch, ref, reactive, computed } from "vue";
+import { defineComponent, watch, ref, reactive, computed } from "vue";
 import { useStore } from "vuex";
+import { useRoute } from "vue-router"; // 导入 useRoute
+import { ElMessage } from "element-plus"; // 导入 ElMessage
 import mixin from "@/mixins/mixin";
 import { Icon, RouterName } from "@/enums";
 import { HttpManager } from "@/api";
 import { parseLyric } from "@/utils";
 import YinDelDialog from "@/components/dialog/YinDelDialog.vue";
 
+interface ResponseBody {
+  code: string;
+  success: boolean;
+  message: string;
+  type: string;
+  data?: any;
+}
+
 export default defineComponent({
   components: {
     YinDelDialog,
   },
   setup() {
-    const { proxy } = getCurrentInstance();
     const { routerManager, beforeImgUpload, beforeSongUpload } = mixin();
     const store = useStore();
+    const route = useRoute(); // 使用 useRoute 获取路由信息
 
     const tableData = ref([]); // 记录歌曲，用于显示
     const tempDate = ref([]); // 记录歌曲，用于搜索时能临时记录一份歌曲列表
@@ -178,9 +188,10 @@ export default defineComponent({
       }
     });
 
-    singerId.value = proxy.$route.query.id as string;
-    singerName.value = proxy.$route.query.name as string;
-    proxy.$store.commit("setIsPlay", false);
+    // 使用 route.query 替代 proxy.$route.query
+    singerId.value = route.query.id as string;
+    singerName.value = route.query.name as string;
+    store.commit("setIsPlay", false);
     getData();
 
     // 获取歌曲
@@ -192,49 +203,56 @@ export default defineComponent({
       tempDate.value = result.data;
       currentPage.value = 1;
     }
+
     function setSongUrl(row) {
-      proxy.$store.commit("setUrl", row.url);
+      store.commit("setUrl", row.url);
       toggle.value = row.name;
       if (isPlay.value) {
-        proxy.$store.commit("setIsPlay", false);
+        store.commit("setIsPlay", false);
       } else {
-        proxy.$store.commit("setIsPlay", true);
+        store.commit("setIsPlay", true);
       }
     }
+
     // 更新歌曲图片
     function updateSongImg(id) {
       return HttpManager.updateSongImg(id);
     }
+
     function updateSongUrl(id) {
       return HttpManager.updateSongUrl(id);
     }
-     function updateSongLrc(id) {
+
+    function updateSongLrc(id) {
       return HttpManager.updateSongLrc(id);
     }
+
     // 获取当前页
     function handleCurrentChange(val) {
       currentPage.value = val;
     }
+
     function handleSongSuccess(res) {
-      (proxy as any).$message({
+      ElMessage({
         message: res.message,
-        type: res.type,
+        type: res.type as any,
       });
       if (res.success) getData();
     }
-     function handleLyricsSuccess(res) {
-      (proxy as any).$message({
+
+    function handleLyricsSuccess(res) {
+      ElMessage({
         message: res.message,
-        type: res.type,
+        type: res.type as any,
       });
       if (res.success) getData();
     }
 
     // 更新图片
     function handleImgSuccess(res, file) {
-      (proxy as any).$message({
+      ElMessage({
         message: res.message,
-        type: res.type,
+        type: res.type as any,
       });
       if (res.success) getData();
     }
@@ -261,7 +279,7 @@ export default defineComponent({
           name: "评论详情",
         },
       ]);
-      proxy.$store.commit("setBreadcrumbList", breadcrumbList);
+      store.commit("setBreadcrumbList", breadcrumbList);
       routerManager(RouterName.Comment, { path: RouterName.Comment, query: { id, type: 0 } });
     }
 
@@ -286,9 +304,9 @@ export default defineComponent({
       req.onreadystatechange = () => {
         if (req.readyState === 4 && req.status === 200) {
           let res = JSON.parse(req.response);
-          (proxy as any).$message({
+          ElMessage({
             message: res.message,
-            type: res.type,
+            type: res.type as any,
           });
           if (res.success) {
             getData();
@@ -296,7 +314,6 @@ export default defineComponent({
             registerForm.singerName = "";
             registerForm.introduction = "";
             registerForm.lyric = "";
-           
           }
         }
       };
@@ -338,6 +355,7 @@ export default defineComponent({
       editForm.url = row.url;
       editVisible.value = true;
     }
+
     async function saveEdit() {
       let id = editForm.id;
       let singerId = editForm.singerId;
@@ -345,9 +363,9 @@ export default defineComponent({
       let introduction = editForm.introduction;
       let lyric = editForm.lyric;
       const result = (await HttpManager.updateSongMsg({id,singerId,name,introduction,lyric})) as ResponseBody;
-      (proxy as any).$message({
+      ElMessage({
         message: result.message,
-        type: result.type,
+        type: result.type as any,
       });
       if (result.success) getData();
       editVisible.value = false;
@@ -362,20 +380,23 @@ export default defineComponent({
 
     async function confirm() {
       const result = (await HttpManager.deleteSong(idx.value)) as ResponseBody;
-      (proxy as any).$message({
+      ElMessage({
         message: result.message,
-        type: result.type,
+        type: result.type as any,
       });
       if (result.success) getData();
       delVisible.value = false;
     }
+
     function deleteRow(id) {
       idx.value = id;
       delVisible.value = true;
     }
+
     function handleSelectionChange(val) {
       multipleSelection.value = val;
     }
+
     function deleteAll() {
       for (let item of multipleSelection.value) {
         deleteRow(item.id);

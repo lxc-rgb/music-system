@@ -1,5 +1,5 @@
 import { getCurrentInstance, ref } from "vue";
-import { LocationQueryRaw } from "vue-router";
+import { LocationQueryRaw, useRouter } from "vue-router"; // 导入 useRouter
 import { RouterName } from "@/enums";
 
 interface routerOptions {
@@ -9,6 +9,7 @@ interface routerOptions {
 
 export default function () {
   const { proxy } = getCurrentInstance();
+  const router = useRouter(); // 使用 useRouter 获取路由实例
   const uploadTypes = ref(["jpg", "jpeg", "png", "gif"]);
 
   function changeSex(value) {
@@ -67,7 +68,7 @@ export default function () {
       case RouterName.Comment:
       case RouterName.Consumer:
       case RouterName.Collect:
-        proxy.$router.push({ path: options.path, query: options.query });
+        router.push({ path: options.path, query: options.query }); // 使用 router
         break;
       case RouterName.Home:
       case RouterName.SignIn:
@@ -77,13 +78,13 @@ export default function () {
       case RouterName.SongList:
       case RouterName.Error:
       default:
-        proxy.$router.push({ path: options.path });
+        router.push({ path: options.path }); // 使用 router
         break;
     }
   }
 
   function goBack(step = -1) {
-    proxy.$router.go(step);
+    router.go(step); // 使用 router
   }
 
   return { changeSex, routerManager, goBack, beforeImgUpload, beforeSongUpload };

@@ -199,16 +199,9 @@ docker compose up --build
 ![image-20240108131927175](./img/image-20240108131927175.png)
 
 
-## 赞助
-
-如果此项目对你确实有帮助，欢迎给我打赏一杯咖啡～😄
-
-<img src="https://p.ipic.vip/vo0xfy.jpg" height="300px"/>
-
-<br/>
 
 
-## License
 
-Copyright (c) 2018 Yin-Hongwei 
+# 源项目修改过程
 
+### 首先将前端的proxy.$route全部使用usrrouter进行了替换，在将request.ts的请求进行修改使其可以正确发送请求，对mixin.ts同样进行了修改在下载请求那里同样进行了修改。应该是后端请求，需要把对应的资源放到后端文件夹music-server下面。Mysql数据库需要先建库tp_music，在导入music-server的sql文件下的tp_music.sql,还要将在minio下面建立自己的桶，修改后端文件application-dev.properties的桶名

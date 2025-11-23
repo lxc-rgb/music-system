@@ -6,14 +6,44 @@ const BASE_URL = process.env.NODE_HOST;
 axios.defaults.timeout = 5000; // 超时时间设置
 axios.defaults.withCredentials = true; // true允许跨域
 axios.defaults.baseURL = BASE_URL;
-// Content-Type 响应头
-axios.defaults.headers.post["Content-Type"] = "application/x-www-form-urlencoded;charset=UTF-8";
+// 修改 Content-Type 为 JSON 格式
+axios.defaults.headers.post["Content-Type"] = "application/json;charset=UTF-8";
+axios.defaults.headers.put["Content-Type"] = "application/json;charset=UTF-8";
+
+// 请求拦截器 - 确保 Content-Type 正确
+axios.interceptors.request.use(
+  (config) => {
+    console.log("🚀 发送请求:", {
+      url: config.url,
+      method: config.method,
+      headers: config.headers,
+      data: config.data,
+    });
+    
+    // 对于 POST 和 PUT 请求，确保使用 JSON 格式
+    if ((config.method === 'post' || config.method === 'put') && 
+        !(config.data instanceof FormData) &&
+        config.headers['Content-Type'] !== 'multipart/form-data') {
+      config.headers['Content-Type'] = 'application/json;charset=UTF-8';
+    }
+    
+    return config;
+  },
+  (error) => {
+    console.error("❌ 请求错误:", error);
+    return Promise.reject(error);
+  }
+);
 
 // 响应拦截器
 axios.interceptors.response.use(
   (response) => {
-    // 如果返回的状态码为200，说明接口请求成功，可以正常拿到数据
-    // 否则的话抛出错误
+    console.log("✅ 收到响应:", {
+      url: response.config.url,
+      status: response.status,
+      data: response.data,
+    });
+    
     if (response.status === 200) {
       return Promise.resolve(response);
     } else {
@@ -22,15 +52,19 @@ axios.interceptors.response.use(
   },
   // 服务器状态码不是2开头的的情况
   (error) => {
-    if (error.response.status) {
+    console.error("❌ 响应错误:", {
+      message: error.message,
+      status: error.response?.status,
+      url: error.config?.url,
+    });
+    
+    if (error.response?.status) {
       switch (error.response.status) {
         // 401: 未登录
         case 401:
           router.replace({
             path: "/",
-            query: {
-              // redirect: router.currentRoute.fullPath
-            },
+            query: {},
           });
           break;
         case 403:
@@ -39,20 +73,26 @@ axios.interceptors.response.use(
           setTimeout(() => {
             router.replace({
               path: "/",
-              query: {
-                // redirect: router.currentRoute.fullPath
-              },
+              query: {},
             });
           }, 1000);
           break;
-
         // 404请求不存在
         case 404:
-          // console.log('请求页面飞到火星去了')
+          console.error("❌ 接口不存在:", error.config?.url);
+          break;
+        // 415不支持的媒体类型
+        case 415:
+          console.error("❌ 不支持的媒体类型，请检查 Content-Type");
+          break;
+        // 500服务器内部错误
+        case 500:
+          console.error("❌ 服务器内部错误");
           break;
       }
       return Promise.reject(error.response);
     }
+    return Promise.reject(error);
   }
 );
 
@@ -63,15 +103,17 @@ export function getBaseURL() {
 /**
  * 封装get方法
  * @param url
- * @param data
+ * @param params
  * @returns {Promise}
  */
-export function get(url, params?: object) {
+export function get(url, params = {}) {
   return new Promise((resolve, reject) => {
-    axios.get(url, params).then(
-      (response) => resolve(response.data),
-      (error) => reject(error)
-    );
+    axios
+      .get(url, { params })
+      .then(
+        (response) => resolve(response.data),
+        (error) => reject(error)
+      );
   });
 }
 
@@ -83,10 +125,12 @@ export function get(url, params?: object) {
  */
 export function post(url, data = {}) {
   return new Promise((resolve, reject) => {
-    axios.post(url, data).then(
-      (response) => resolve(response.data),
-      (error) => reject(error)
-    );
+    axios
+      .post(url, data)
+      .then(
+        (response) => resolve(response.data),
+        (error) => reject(error)
+      );
   });
 }
 
@@ -98,10 +142,12 @@ export function post(url, data = {}) {
  */
 export function deletes(url, data = {}) {
   return new Promise((resolve, reject) => {
-    axios.delete(url, data).then(
-      (response) => resolve(response.data),
-      (error) => reject(error)
-    );
+    axios
+      .delete(url, { data })
+      .then(
+        (response) => resolve(response.data),
+        (error) => reject(error)
+      );
   });
 }
 
@@ -113,9 +159,37 @@ export function deletes(url, data = {}) {
  */
 export function put(url, data = {}) {
   return new Promise((resolve, reject) => {
-    axios.put(url, data).then(
-      (response) => resolve(response.data),
-      (error) => reject(error)
-    );
+    axios
+      .put(url, data)
+      .then(
+        (response) => resolve(response.data),
+        (error) => reject(error)
+      );
+  });
+}
+
+/**
+ * 封装表单格式的post请求（用于文件上传等特殊情况）
+ * @param url
+ * @param data
+ * @returns {Promise}
+ */
+export function postForm(url, data = {}) {
+  const formData = new FormData();
+  Object.keys(data).forEach((key) => {
+    formData.append(key, data[key]);
+  });
+
+  return new Promise((resolve, reject) => {
+    axios
+      .post(url, formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      })
+      .then(
+        (response) => resolve(response.data),
+        (error) => reject(error)
+      );
   });
 }

@@ -7,6 +7,7 @@
 <script lang="ts">
 import { defineComponent, ref, computed, watch, onMounted, getCurrentInstance } from "vue";
 import { useStore } from "vuex";
+import { useRoute } from "vue-router"; // 导入 useRoute
 import PlayList from "@/components/PlayList.vue";
 import { HttpManager } from "@/api";
 
@@ -17,6 +18,7 @@ export default defineComponent({
   setup() {
     const { proxy } = getCurrentInstance();
     const store = useStore();
+    const route = useRoute(); // 使用 useRoute 获取路由信息
 
     const playList = ref([]);
     const searchWord = computed(() => store.getters.searchWord);
@@ -38,7 +40,8 @@ export default defineComponent({
     }
 
     onMounted(() => {
-      getSearchList(proxy.$route.query.keywords);
+      // 使用 route.query 而不是 proxy.$route.query
+      getSearchList(route.query.keywords as string);
     });
 
     return {
